@@ -78,6 +78,30 @@ Mensajes: "Escondido", "Recibido", "Visto", posición del ladrón, "Pillado", "C
 
 - **Cómo elige el ladrón su ruta de escape.** Para elegir bien necesita saber dónde está el poli. Propuesta: el poli envía su propia posición junto con "Visto", y el ladrón elige la ruta con más margen entre su tiempo de llegada a casa y el tiempo que tardaría el poli en cortarle el paso, a ser posible alejándose del campo de visión del poli.
 
+## Estado actual (actualizado el 29-11-2026)
+
+**Hecho** (en `~/pillapilla_ws`, subido al repositorio privado de GitHub `alexandromb3-lab/PILLA-PILLA_MOVILES`, rama `main`):
+- `pillapilla_interfaces`: mensaje `MensajeJuego` (tipo, emisor, sesión, id, id confirmado y pose).
+- `pillapilla/comunicacion.py`: reenvío hasta "Recibido", confirmación también de duplicados (sin procesarlos dos veces) e ignorar los mensajes propios. Pensado para usarlo también en el poli.
+- `pillapilla/rutas.py`: elección de la ruta de escape (Python puro, con tests).
+- `pillapilla/ladron.py`: máquina de estados completa del ladrón con Nav2 (BasicNavigator).
+- `scripts/jugar_ladron`: abre la imagen de escondites y pregunta el número por terminal.
+- Compila, pasan los tests y la comunicación está probada entre dos nodos. **Sin probar todavía en Gazebo con Nav2.**
+
+**Pendiente:**
+- Código del poli. Debe enviar su propia posición dentro de "Visto" (el ladrón la usa para elegir ruta) y usar `comunicacion.py`.
+- Probar en Gazebo, primero el ladrón solo y después los dos robots a la vez.
+- Mapa con SLAM, imagen `config/escondites.png` y coordenadas reales en `config/ladron.yaml` (ahora son de ejemplo).
+- Comprobar en clase que la red deja pasar el multicast (`ros2 multicast send` / `receive`).
+- Idea ofrecida: un script que dibuje los números de los escondites sobre el mapa a partir del YAML.
+
+**Notas técnicas:**
+- `ros2 launch` no pasa el teclado al nodo: para jugar se usa `ros2 run pillapilla jugar_ladron [sim|real]`. El launch solo sirve con `escondite:=N`.
+- En el launch no hay que poner `name=` al nodo: renombraría también el nodo del navegador de Nav2.
+- La posición del ladrón se envía una sola vez, pero ese mensaje se repite hasta recibir "Recibido".
+- El desempate se decide en el momento en que llega "Pillado": si el ladrón ya está en casa, se ignora.
+- Los giros finales usan la acción Spin de Nav2 (positivo = antihorario).
+
 ## Decisiones tomadas
 
 - **Si el poli no ve clara ninguna ruta de corte** (o llega al punto de corte y no ve al ladrón): va a la entrada de casa y se queda vigilando girando. Si llega antes que el ladrón, tiene ventaja.
