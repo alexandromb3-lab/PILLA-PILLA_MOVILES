@@ -1,0 +1,83 @@
+# Proyecto: Pilla-pilla con TurtleBots (Ladrón y Poli)
+
+Proyecto universitario de robótica móvil. Dos TurtleBots reales juegan al escondite y a la persecución en un entorno con obstáculos. Primero se desarrolla todo en simulación (Gazebo) y después se pasa a los robots reales con el mismo código.
+
+Idioma del proyecto: español (comentarios, documentación y mensajes de log).
+
+## Robots y roles
+
+- **Robot 1, Ladrón:** se esconde y, cuando lo ven, intenta llegar a casa sin que lo pillen. Lleva un marcador de **color verde** para que el poli lo detecte con la cámara.
+- **Robot 2, Poli:** busca al ladrón y, cuando lo ve, intenta llegar antes que él a la zona de casa para cortarle el paso y pillarlo.
+
+## Objetivo de diseño
+
+El juego tiene que estar **equilibrado**: unas veces debe ganar el ladrón y otras el poli. El ladrón debe tener opciones reales de despistar al poli. Por eso:
+
+- El poli **no** recibe la posición del ladrón de forma continua: solo **una vez**, en el momento en que lo detecta.
+- El poli **sabe dónde está la casa** y su estrategia es llegar antes a la zona de casa o a un punto de la ruta para cortarle el paso, no perseguirlo a ciegas.
+- El ladrón tiene **varias rutas de escape predefinidas** y elige la que más le conviene.
+
+Palancas para equilibrar el juego: el escondite elegido, el número y trazado de las rutas de escape, y la velocidad máxima de cada robot. Se ajustan probando muchas partidas en simulación.
+
+## Flujo del juego
+
+### Mapa
+- Mapa **compartido y conocido** por ambos robots, hecho previamente con SLAM. Los dos lo cargan al inicio.
+- **Mapa de calor fijo**, hecho a mano por el equipo, con las posiciones más probables del escondite. El robot **no** lo modifica.
+
+### Ladrón (Robot 1)
+1. Cargar el mapa.
+2. Recibir del usuario la posición del escondite: al arrancar se abre una imagen del mapa con los escondites numerados (hecha a mano por el equipo) y el usuario escribe el número por terminal. Cada número corresponde a unas coordenadas definidas en la configuración.
+3. Trazar la trayectoria al escondite y moverse hasta él.
+4. Enviar "Escondido" (repetir hasta recibir "Recibido").
+5. Esperar "Visto".
+6. Enviar "Recibido" y enviar **una vez** su posición en el mapa al poli.
+7. Elegir la mejor ruta de escape entre las predefinidas y moverse a casa.
+8. Bucle hasta acabar:
+   - Si recibe "Pillado": enviar "Recibido", girar en sentido antihorario (ha perdido) y terminar.
+   - Si llega a casa: enviar "Casa" (repetir hasta recibir "Recibido"), girar en sentido horario (ha ganado) y terminar.
+
+### Poli (Robot 2)
+1. Cargar el mapa.
+2. Girar sobre sí mismo hasta recibir "Escondido", y entonces enviar "Recibido".
+3. Navegar por las posiciones más probables del mapa de calor buscando con la cámara.
+4. Cuando detecta el color verde: enviar "Visto" (repetir hasta recibir "Recibido").
+5. Recibir la posición del ladrón (una sola vez).
+6. Trazar la trayectoria de intercepción hacia la zona de casa o el punto de corte de la ruta.
+7. Bucle mientras se mueve:
+   - Si el ladrón está a **menos de 1 m**: enviar "Pillado", girar en sentido horario (ha ganado) y terminar.
+   - Si recibe "Casa": enviar "Recibido", girar en sentido antihorario (ha perdido) y terminar.
+
+## Detección y medida de distancia
+
+- **Detección:** con la cámara del poli, buscando la mancha **verde** del ladrón. Para evitar falsos positivos con otros objetos verdes, conviene exigir un tamaño mínimo de mancha y que se vea varios fotogramas seguidos.
+- **Distancia para "pillado":** se mide combinando **cámara y LIDAR**. La cámara da el ángulo al ladrón según la posición de la mancha en la imagen, y el LIDAR da la distancia en ese ángulo. Pillado si es menor de 1 m.
+- Limitación: la cámara solo ve hacia delante (unos 60°), así que el poli tiene que estar mirando al ladrón para poder pillarlo.
+
+## Comunicación entre robots
+
+Mensajes: "Escondido", "Recibido", "Visto", posición del ladrón, "Pillado", "Casa".
+
+- Cada mensaje importante se **repite hasta recibir "Recibido"**.
+- Cada robot debe **ignorar los duplicados** de un mensaje que ya ha procesado, para no reaccionar dos veces.
+- **Desempate:** gana "Casa". En cuanto el ladrón entra en la zona de casa ya no se le puede pillar: envía "Casa" y el poli se detiene. Si el ladrón recibe un "Pillado" estando ya en casa, lo ignora.
+- **Un único topic compartido** para todos los mensajes del juego. Cada mensaje lleva un identificador para poder detectar duplicados.
+- **Cada robot se ejecuta desde un ordenador distinto** (uno lanza el código del poli y otro el del ladrón). Los dos deben estar en la misma red y con el mismo `ROS_DOMAIN_ID` para verse por DDS.
+
+## Stack técnico
+
+- ROS 2 + Nav2 (navegación y planificación de trayectorias) + AMCL (localización en el mapa conocido).
+- Cada robot en su propio namespace, lanzado desde su propio ordenador.
+- Gazebo para la simulación con los dos robots.
+- Modelo de TurtleBot: TurtleBot 4
+- Distribución de ROS 2: Jazzy
+- Código en el workspace `~/pillapilla_ws` (fuera de esta carpeta): paquetes `pillapilla_interfaces` (mensaje `MensajeJuego`) y `pillapilla` (nodos). Topic del juego: `/pillapilla/juego`.
+- Si hay un entorno de conda activo, `colcon build` falla (`No module named 'em'`): hay que desactivarlo antes.
+
+## Decisiones pendientes
+
+- **Cómo elige el ladrón su ruta de escape.** Para elegir bien necesita saber dónde está el poli. Propuesta: el poli envía su propia posición junto con "Visto", y el ladrón elige la ruta con más margen entre su tiempo de llegada a casa y el tiempo que tardaría el poli en cortarle el paso, a ser posible alejándose del campo de visión del poli.
+
+## Decisiones tomadas
+
+- **Si el poli no ve clara ninguna ruta de corte** (o llega al punto de corte y no ve al ladrón): va a la entrada de casa y se queda vigilando girando. Si llega antes que el ladrón, tiene ventaja.

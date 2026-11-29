@@ -1,0 +1,49 @@
+# Parámetros del ladrón.
+# IMPORTANTE: las coordenadas (pose inicial, escondites, casa y rutas) son de
+# EJEMPLO. Hay que ajustarlas al mapa real (coordenadas del frame "map", en metros).
+# Para sacar coordenadas: en RViz usa "Publish Point" y mira el topic
+#   ros2 topic echo /ladron/clicked_point
+/**:
+  ros__parameters:
+    # --- Comunicación
+    topic_juego: /pillapilla/juego      # topic compartido con el poli (ruta absoluta)
+    periodo_reenvio: 0.5                # s entre reenvíos hasta recibir "Recibido"
+
+    # --- Localización
+    fijar_pose_inicial: true            # enviar la pose inicial a AMCL al arrancar
+    pose_inicial: [0.0, 0.0, 0.0]       # x, y, yaw (rad). Donde arranca el robot
+
+    # --- Escondites
+    # Al arrancar se abre la imagen del mapa con los escondites numerados (hecha a
+    # mano) y se pregunta el número por terminal. Los números de la imagen deben
+    # coincidir con los de aquí.
+    imagen_escondites: ""               # "" = config/escondites.png de este paquete
+    escondite_numero: 0                 # 0 = preguntar por terminal; N = usar el N directamente
+    numero_escondites: 3
+    escondite_1: [2.0, 2.0, 0.0]        # x, y, yaw (rad)
+    escondite_2: [3.0, -1.5, 1.57]
+    escondite_3: [-1.0, 2.5, 3.14]
+
+    # --- Casa
+    casa: [-2.0, 0.0]                   # x, y del centro de la zona de casa
+    radio_casa: 0.5                     # m. Dentro de este radio ya no te pueden pillar
+
+    # --- Rutas de escape
+    # "rutas" lista los nombres; cada una se define con "ruta_<nombre>" como
+    # waypoints aplanados [x1, y1, x2, y2, ...]. La casa se añade sola al final.
+    rutas: [norte, sur]
+    ruta_norte: [2.0, 3.0, -1.0, 3.0]
+    ruta_sur: [2.0, -1.0, -1.0, -1.0]
+
+    # --- Estimación para elegir ruta (palancas de equilibrado)
+    velocidad_ladron: 0.3               # m/s. Debe coincidir con la velocidad máx. de Nav2
+    velocidad_poli: 0.3                 # m/s. Velocidad máx. del poli
+    distancia_pillado: 1.0              # m
+    factor_rodeo_poli: 1.3              # el poli no va en línea recta: distancia x factor
+    tiempo_reaccion_poli: 1.0           # s que tarda el poli en reaccionar
+    paso_muestreo: 0.25                 # m entre puntos al evaluar una ruta
+    usar_planificador: true             # usar el planificador de Nav2 para medir rutas
+
+    # --- Varios
+    max_reintentos_navegacion: 3
+    vueltas_final: 2.0                  # vueltas al ganar/perder

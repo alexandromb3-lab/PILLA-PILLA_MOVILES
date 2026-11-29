@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Arranca el ladrón para jugar: abre la imagen del mapa con los escondites
+# numerados y pregunta por terminal en cuál esconderse.
+#
+# Uso:
+#   ros2 run pillapilla jugar_ladron            # simulación (use_sim_time = true)
+#   ros2 run pillapilla jugar_ladron real       # robot real
+#   ros2 run pillapilla jugar_ladron sim -p velocidad_poli:=0.25   # parámetros extra
+#
+# Se usa "ros2 run" y no "ros2 launch" porque ros2 launch no pasa el teclado al nodo.
+
+modo="${1:-sim}"
+[ $# -gt 0 ] && shift
+
+case "$modo" in
+    sim)  sim_time=true ;;
+    real) sim_time=false ;;
+    *)    echo "Uso: ros2 run pillapilla jugar_ladron [sim|real] [parámetros extra]"; exit 1 ;;
+esac
+
+config="$(ros2 pkg prefix pillapilla)/share/pillapilla/config/ladron.yaml"
+
+exec ros2 run pillapilla ladron --ros-args \
+    -r __ns:=/ladron \
+    --params-file "$config" \
+    -p use_sim_time:="$sim_time" \
+    "$@"
