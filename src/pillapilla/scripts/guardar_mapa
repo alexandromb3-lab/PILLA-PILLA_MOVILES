@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Guarda el mapa que está haciendo slam_toolbox (con mapeo_tb2.launch.py en marcha).
+#
+# Uso:
+#   ros2 run pillapilla guardar_mapa                 # nombre por defecto: escenario
+#   ros2 run pillapilla guardar_mapa laboratorio     # otro nombre
+#
+# Crea en ~/pillapilla_ws/src/pillapilla/mapas/:
+#   <nombre>.yaml + <nombre>.pgm   -> el mapa para AMCL/Nav2 (el que cargan los robots)
+#   <nombre>.posegraph + .data     -> el grafo de slam_toolbox, por si queréis seguir
+#                                     ampliando el mapa otro día
+
+nombre="${1:-escenario}"
+carpeta="${PILLAPILLA_MAPAS:-$HOME/pillapilla_ws/src/pillapilla/mapas}"
+mkdir -p "$carpeta"
+
+echo "Guardando el mapa en $carpeta/$nombre.{yaml,pgm} ..."
+ros2 run nav2_map_server map_saver_cli -f "$carpeta/$nombre" || { echo "ERROR: no se pudo guardar el mapa (¿está SLAM en marcha?)"; exit 1; }
+
+echo "Guardando el grafo de slam_toolbox en $carpeta/$nombre.posegraph ..."
+ros2 service call /slam_toolbox/serialize_map slam_toolbox/srv/SerializePoseGraph \
+    "{filename: '$carpeta/$nombre'}" > /dev/null \
+    || echo "AVISO: no se pudo guardar el grafo (el mapa .yaml/.pgm sí está guardado)"
+
+echo "Hecho:"
+ls -l "$carpeta/$nombre".*

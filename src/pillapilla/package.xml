@@ -3,7 +3,7 @@
 <package format="3">
   <name>pillapilla</name>
   <version>0.1.0</version>
-  <description>Juego pilla-pilla con dos TurtleBot 4: ladrón y poli.</description>
+  <description>Juego pilla-pilla con dos TurtleBot (2 en real): ladrón y poli.</description>
   <maintainer email="todo@todo.todo">Equipo pilla-pilla</maintainer>
   <license>MIT</license>
 
@@ -13,6 +13,13 @@
   <exec_depend>pillapilla_interfaces</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <!-- Mapeo con el TurtleBot 2 real (mapeo_tb2.launch.py) -->
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>nav2_map_server</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <!-- kobuki_node y el driver del LIDAR (rplidar_ros o urg_node) solo hacen falta
+       en el portátil del robot; ver README -->
 
   <test_depend>python3-pytest</test_depend>
 

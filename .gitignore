@@ -4,3 +4,9 @@ log/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Drivers del TurtleBot 2 compilados desde el código (repos ajenos)
+src/kobuki_core/
+src/kobuki_ros/
+src/ecl_core/
+src/ecl_lite/

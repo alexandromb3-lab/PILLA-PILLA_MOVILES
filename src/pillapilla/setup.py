@@ -14,19 +14,22 @@ setup(
         ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
         ('share/' + package_name + '/config',
          glob('config/*.yaml') + glob('config/*.png') + glob('config/*.jpg')),
-        # Script para jugar por terminal: ros2 run pillapilla jugar_ladron
-        ('lib/' + package_name, ['scripts/jugar_ladron']),
+        # Mapas hechos con SLAM (ros2 run pillapilla guardar_mapa)
+        ('share/' + package_name + '/mapas', glob('mapas/*.yaml') + glob('mapas/*.pgm')),
+        # Scripts: ros2 run pillapilla jugar_ladron / guardar_mapa
+        ('lib/' + package_name, ['scripts/jugar_ladron', 'scripts/guardar_mapa']),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='Equipo pilla-pilla',
     maintainer_email='todo@todo.todo',
-    description='Juego pilla-pilla con dos TurtleBot 4: ladrón y poli.',
+    description='Juego pilla-pilla con dos TurtleBot (2 en real): ladrón y poli.',
     license='MIT',
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
             'ladron = pillapilla.ladron:main',
+            'teleop_teclado = pillapilla.teleop_teclado:main',
         ],
     },
 )
