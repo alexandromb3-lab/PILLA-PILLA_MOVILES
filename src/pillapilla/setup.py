@@ -29,6 +29,8 @@ setup(
     entry_points={
         'console_scripts': [
             'ladron = pillapilla.ladron:main',
+            'poli = pillapilla.poli:main',
+            'calibrar_verde = pillapilla.calibrar_verde:main',
             'teleop_teclado = pillapilla.teleop_teclado:main',
         ],
     },

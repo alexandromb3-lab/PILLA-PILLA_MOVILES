@@ -1,0 +1,21 @@
+# Cambios para el TurtleBot 2 REAL (se aplican SOBRE poli.yaml con modo:=real).
+# Todo lo marcado con "?" hay que confirmarlo en el robot con `ros2 topic list`.
+/**:
+  ros__parameters:
+    # Topics absolutos: el TB2 no usa el namespace del robot para sus sensores.
+    topic_scan: /laser1                 # LIDAR del TB2 (confirmado por el equipo)
+    topic_imagen: /camera/rgb/image_raw             # ? Orbbec Astra (RGB). Con astra_camera: /camera/color/image_raw
+    topic_camera_info: /camera/rgb/camera_info      # ?
+    topic_profundidad: /camera/depth/image_raw      # ? La que ya usabais en clase
+    escala_profundidad: 0.001           # La Astra publica uint16 en milímetros
+    fuente_distancia: lidar             # probar también "profundidad" (necesita depth_registration)
+    desfase_laser: 0.0                  # ? poner 3.1416 si el LIDAR está montado al revés
+
+    # Velocidades reales: deben coincidir con las de Nav2 del TB2 y del ladrón.
+    velocidad_poli: 0.2
+    velocidad_ladron: 0.2
+
+    # La luz del laboratorio no es la de Gazebo: recalibrar con calibrar_verde.
+    hsv_bajo: [35, 80, 50]
+    hsv_alto: [85, 255, 255]
+    area_minima: 200.0

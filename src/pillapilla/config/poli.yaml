@@ -1,0 +1,63 @@
+# Parámetros del poli (SIMULACIÓN con TurtleBot 4 en Gazebo).
+# IMPORTANTE: las coordenadas (pose inicial, casa, puntos de búsqueda) son de
+# EJEMPLO. Hay que ajustarlas al mapa real (coordenadas del frame "map", en metros).
+# La casa debe ser la MISMA que la de ladron.yaml.
+# Para el robot real se superponen los cambios de poli_real.yaml (modo:=real).
+/**:
+  ros__parameters:
+    # --- Comunicación
+    topic_juego: /pillapilla/juego      # topic compartido con el ladrón (ruta absoluta)
+    periodo_reenvio: 0.5                # s entre reenvíos hasta recibir "Recibido"
+
+    # --- Localización
+    fijar_pose_inicial: true
+    pose_inicial: [0.0, 0.0, 0.0]       # x, y, yaw (rad). Donde arranca el poli
+
+    # --- Mapa
+    casa: [-2.0, 0.0]                   # x, y del centro de la zona de casa
+    radio_casa: 0.5                     # m. Dentro de este radio ya no te pueden pillar
+
+    # --- Mapa de calor (hecho a mano): puntos donde buscar, con su probabilidad.
+    # Lista aplanada [x1, y1, peso1, x2, y2, peso2, ...]. Peso alto = más probable.
+    puntos_busqueda: [ 2.0, 2.0, 0.8,
+                       3.0, -1.5, 0.6,
+                      -1.0, 2.5, 0.5,
+                       0.0, 0.0, 0.2 ]
+    peso_distancia: 0.1                 # cuánto penaliza la distancia al elegir el siguiente punto
+
+    # --- Estimación para cortar el paso (palancas de equilibrado)
+    velocidad_ladron: 0.3               # m/s. Debe coincidir con la del ladrón
+    velocidad_poli: 0.3                 # m/s. Debe coincidir con la max_vel_x de Nav2 del poli
+    distancia_pillado: 1.0              # m. Menos que esto = pillado
+    factor_rodeo: 1.3                   # distancia real / recta (se corrige solo con el planificador)
+    tiempo_reaccion: 1.0                # s que tarda en arrancar tras recibir la posición
+    margen_seguridad: 1.0               # s que tiene que llegar antes que el ladrón al punto de corte
+    paso_muestreo: 0.25                 # m entre puntos al evaluar el camino del ladrón
+    holgura_entrada_casa: 0.3           # m fuera del radio de casa para el plan B
+
+    # --- Comportamiento
+    vueltas_busqueda: 1.0               # vueltas que da en cada punto buscando
+    espera_vigilancia: 8.0              # s parado mirando al ladrón antes de girar
+    espera_posicion: 5.0                # s esperando "Posición" antes de estimarla con la cámara
+    espera_desempate: 2.0               # s esperando un posible "Casa" tras "Pillado"
+    max_reintentos_navegacion: 3
+    vueltas_final: 2.0                  # vueltas al ganar/perder
+
+    # --- Cámara y distancia (nombres relativos al namespace: /poli/...)
+    topic_imagen: oakd/rgb/preview/image_raw
+    topic_camera_info: oakd/rgb/preview/camera_info
+    topic_profundidad: oakd/rgb/preview/depth
+    topic_scan: scan
+    topic_debug: pillapilla/deteccion   # imagen con la detección dibujada (para rqt_image_view)
+    publicar_debug: true
+    fuente_distancia: lidar             # lidar | profundidad
+    fov_horizontal: 1.047               # rad (60°). Solo si no llega camera_info
+    desfase_laser: 0.0                  # rad. Giro del LIDAR respecto a la cámara
+    ventana_lidar: 0.07                 # rad (±4°) de haces que se promedian
+    escala_profundidad: 1.0             # 1.0 = float32 en metros; 0.001 = uint16 en mm
+
+    # --- Detección del verde (HSV de OpenCV: H 0-179, S y V 0-255)
+    hsv_bajo: [35, 80, 50]
+    hsv_alto: [85, 255, 255]
+    area_minima: 300.0                  # px². Evita falsos positivos con manchas pequeñas
+    fotogramas_seguidos: 4              # fotogramas seguidos viéndolo antes de darlo por visto

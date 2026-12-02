@@ -106,6 +106,9 @@ Mensajes: "Escondido", "Recibido", "Visto", posición del ladrón, "Pillado", "C
 - La posición del ladrón se envía una sola vez, pero ese mensaje se repite hasta recibir "Recibido".
 - El desempate se decide en el momento en que llega "Pillado": si el ladrón ya está en casa, se ignora.
 - Guía del laboratorio (multi-máquina): por ssh en el robot se lanzan `kobuki kobuki.launch.py` (`astra:=true` para la cámara), `urg_node2` con `scan_topic_name:=scan_filtered` y la TF `base_link -> laser`; en el PC, `ROS_DOMAIN_ID` = número del robot. Navegación: `kobuki-mod navigation-mod.launch.py map:=... rviz:=false`.
+- El ladrón pasa a la fase `visto` en el instante en que llega "Visto" (no cuando la lógica principal lo procesa) y acepta "Pillado" desde ahí: si el poli lo pilla mientras elige ruta, no huye (antes se ignoraba aunque se confirmase y el poli creía haber ganado).
+- Tras confirmarse un "Pillado", el poli espera `espera_desempate` s por si llega "Casa" (el ladrón ya en casa ignora el "Pillado" pero lo confirma). Solución por tiempo, no por protocolo.
+- Las utilidades de poses (`crear_pose`, `yaw_de`, `poses_con_orientacion`) están en `pillapilla/util.py`, compartidas por ladrón y poli.
 - Los giros finales usan la acción Spin de Nav2 (positivo = antihorario).
 - Los drivers del Kobuki (`kobuki_core`, `kobuki_ros`, `ecl_core`, `ecl_lite`) se clonan en `src/` pero están en `.gitignore`: no se suben al repo.
 - Los mapas guardados con `guardar_mapa` (`src/pillapilla/mapas/`) sí se suben, para que los dos robots carguen el mismo.
