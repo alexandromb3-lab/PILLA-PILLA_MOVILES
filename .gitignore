@@ -10,3 +10,6 @@ src/kobuki_core/
 src/kobuki_ros/
 src/ecl_core/
 src/ecl_lite/
+
+# Archivos locales de Claude Code (memoria, ajustes). CLAUDE.md sí se sube.
+.claude/
