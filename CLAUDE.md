@@ -62,7 +62,7 @@ Mensajes: "Escondido", "Recibido", "Visto", posición del ladrón, "Pillado", "C
 - Cada robot debe **ignorar los duplicados** de un mensaje que ya ha procesado, para no reaccionar dos veces.
 - **Desempate:** gana "Casa". En cuanto el ladrón entra en la zona de casa ya no se le puede pillar: envía "Casa" y el poli se detiene. Si el ladrón recibe un "Pillado" estando ya en casa, lo ignora.
 - **Un único topic compartido** para todos los mensajes del juego. Cada mensaje lleva un identificador para poder detectar duplicados.
-- **Cada robot se ejecuta desde un ordenador distinto** (uno lanza el código del poli y otro el del ladrón). Los dos deben estar en la misma red y con el mismo `ROS_DOMAIN_ID` para verse por DDS.
+- **Cada robot se ejecuta desde un ordenador distinto** (uno lanza el código del poli y otro el del ladrón). Los dos PCs deben estar en la misma red, pero **no** pueden usar el mismo `ROS_DOMAIN_ID`: según la guía del laboratorio, el dominio de cada PC es el número de su robot (cada robot tiene el suyo fijo), así que el topic del juego necesita un puente entre dominios (ver Pendiente).
 
 ## Stack técnico
 
@@ -105,6 +105,7 @@ Mensajes: "Escondido", "Recibido", "Visto", posición del ladrón, "Pillado", "C
 - En el launch no hay que poner `name=` al nodo: renombraría también el nodo del navegador de Nav2.
 - La posición del ladrón se envía una sola vez, pero ese mensaje se repite hasta recibir "Recibido".
 - El desempate se decide en el momento en que llega "Pillado": si el ladrón ya está en casa, se ignora.
+- El poli real se lanza **sin namespace** (`ros2 launch pillapilla poli.launch.py modo:=real`) porque el Nav2 de la guía no lo usa; en simulación vive en `/poli`. El LIDAR es `/scan_filtered` (no `/laser1`).
 - Guía del laboratorio (multi-máquina): por ssh en el robot se lanzan `kobuki kobuki.launch.py` (`astra:=true` para la cámara), `urg_node2` con `scan_topic_name:=scan_filtered` y la TF `base_link -> laser`; en el PC, `ROS_DOMAIN_ID` = número del robot. Navegación: `kobuki-mod navigation-mod.launch.py map:=... rviz:=false`.
 - El ladrón pasa a la fase `visto` en el instante en que llega "Visto" (no cuando la lógica principal lo procesa) y acepta "Pillado" desde ahí: si el poli lo pilla mientras elige ruta, no huye (antes se ignoraba aunque se confirmase y el poli creía haber ganado).
 - Tras confirmarse un "Pillado", el poli espera `espera_desempate` s por si llega "Casa" (el ladrón ya en casa ignora el "Pillado" pero lo confirma). Solución por tiempo, no por protocolo.

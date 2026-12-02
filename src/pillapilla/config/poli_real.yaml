@@ -3,7 +3,7 @@
 /**:
   ros__parameters:
     # Topics absolutos: el TB2 no usa el namespace del robot para sus sensores.
-    topic_scan: /laser1                 # LIDAR del TB2 (confirmado por el equipo)
+    topic_scan: /scan_filtered          # LIDAR: urg_node2 con scan_topic_name:=scan_filtered (guía del laboratorio)
     topic_imagen: /camera/rgb/image_raw             # ? Orbbec Astra (RGB). Con astra_camera: /camera/color/image_raw
     topic_camera_info: /camera/rgb/camera_info      # ?
     topic_profundidad: /camera/depth/image_raw      # ? La que ya usabais en clase
