@@ -69,7 +69,7 @@ Mensajes: "Escondido", "Recibido", "Visto", posición del ladrón, "Pillado", "C
 - ROS 2 + Nav2 (navegación y planificación de trayectorias) + AMCL (localización en el mapa conocido).
 - Cada robot en su propio namespace, lanzado desde su propio ordenador.
 - Gazebo para la simulación con los dos robots.
-- Modelo de TurtleBot: **TurtleBot 2 (base Kobuki) en los robots reales del laboratorio** (corregido el 01-12-2026; antes ponía TurtleBot 4). En Jazzy el driver `kobuki_node` no viene como paquete: hay que compilar `kobuki_core`, `kobuki_ros`, `ecl_core` y `ecl_lite` desde el código. No hay URDF del TB2: las TF base_footprint -> base_link -> laser se publican fijas. Modelo de LIDAR del robot: sin confirmar (el launch admite RPLidar, Hokuyo o uno lanzado aparte). La simulación con TurtleBot 4 en Gazebo sigue valiendo para probar la lógica, porque el código del juego solo depende de Nav2.
+- Modelo de TurtleBot: **TurtleBot 2 (base Kobuki) en los robots reales del laboratorio** (corregido el 01-12-2026; antes ponía TurtleBot 4). En Jazzy el driver `kobuki_node` no viene como paquete: hay que compilar `kobuki_core`, `kobuki_ros`, `ecl_core` y `ecl_lite` desde el código. No hay URDF del TB2: las TF base_footprint -> base_link -> laser se publican fijas. LIDAR: Hokuyo con `urg_node2` (según la guía del profesor, 02-12-2026). Los drivers ya están en el robot: no hace falta compilarlos. La simulación con TurtleBot 4 en Gazebo sigue valiendo para probar la lógica, porque el código del juego solo depende de Nav2.
 - Distribución de ROS 2: Jazzy
 - Código en el workspace `~/pillapilla_ws` (fuera de esta carpeta): paquetes `pillapilla_interfaces` (mensaje `MensajeJuego`) y `pillapilla` (nodos). Topic del juego: `/pillapilla/juego`.
 - Si hay un entorno de conda activo, `colcon build` falla (`No module named 'em'`): hay que desactivarlo antes.
@@ -78,7 +78,7 @@ Mensajes: "Escondido", "Recibido", "Visto", posición del ladrón, "Pillado", "C
 
 - **Cómo elige el ladrón su ruta de escape.** Para elegir bien necesita saber dónde está el poli. Propuesta: el poli envía su propia posición junto con "Visto", y el ladrón elige la ruta con más margen entre su tiempo de llegada a casa y el tiempo que tardaría el poli en cortarle el paso, a ser posible alejándose del campo de visión del poli.
 
-## Estado actual (actualizado el 01-12-2026)
+## Estado actual (actualizado el 02-12-2026)
 
 **Hecho** (en `~/pillapilla_ws`, subido al repositorio privado de GitHub `alexandromb3-lab/PILLA-PILLA_MOVILES`, rama `main`):
 - `pillapilla_interfaces`: mensaje `MensajeJuego` (tipo, emisor, sesión, id, id confirmado y pose).
@@ -89,7 +89,11 @@ Mensajes: "Escondido", "Recibido", "Visto", posición del ladrón, "Pillado", "C
 - Compila, pasan los tests y la comunicación está probada entre dos nodos. **Sin probar todavía en Gazebo con Nav2.**
 - Mapeo con el TurtleBot 2 real: `launch/mapeo_tb2.launch.py` (Kobuki + LIDAR + TF + slam_toolbox), `config/slam_tb2.yaml`, `pillapilla/teleop_teclado.py` (`ros2 run pillapilla teleop_teclado`, publica en `cmd_vel`, rampa de aceleración y para al salir) y `scripts/guardar_mapa` (guarda en `src/pillapilla/mapas/`). Probado sin hardware (SLAM, TF y teleop arrancan); **sin probar en el robot real**. Instrucciones en el README. Subido a `main` el 01-12-2026.
 
+- Mapeo multi-máquina: `launch/mapeo_pc.launch.py` (solo SLAM + RViz en el PC, láser en `/scan_filtered`). Es el método recomendado; `mapeo_tb2.launch.py` queda como alternativa. Probado con un robot falso, **no con el real**.
+
 **Pendiente:**
+- **Comunicación entre robots con dominios distintos:** en el laboratorio cada robot tiene `ROS_DOMAIN_ID` = su número, así que los dos PCs no se ven por DDS. Propuesta sin decidir: que solo `/pillapilla/juego` pase de un dominio a otro (`domain_bridge`, o un contexto de rclpy en un dominio común). No juntar los robots en un dominio: sin namespaces chocarían `/tf` y el topic de velocidad.
+- Comprobar en el robot: topic de velocidad de la base, versión de ROS 2 y si sus nodos usan namespace (la guía no lo usa; nuestro código del ladrón usa `/ladron`).
 - Código del poli. Debe enviar su propia posición dentro de "Visto" (el ladrón la usa para elegir ruta) y usar `comunicacion.py`.
 - Probar en Gazebo, primero el ladrón solo y después los dos robots a la vez.
 - Hacer el mapa real con el TB2 (medir `laser_z`/`laser_x` y comprobar `laser_yaw` del LIDAR), imagen `config/escondites.png` y coordenadas reales en `config/ladron.yaml` (ahora son de ejemplo).
@@ -101,6 +105,7 @@ Mensajes: "Escondido", "Recibido", "Visto", posición del ladrón, "Pillado", "C
 - En el launch no hay que poner `name=` al nodo: renombraría también el nodo del navegador de Nav2.
 - La posición del ladrón se envía una sola vez, pero ese mensaje se repite hasta recibir "Recibido".
 - El desempate se decide en el momento en que llega "Pillado": si el ladrón ya está en casa, se ignora.
+- Guía del laboratorio (multi-máquina): por ssh en el robot se lanzan `kobuki kobuki.launch.py` (`astra:=true` para la cámara), `urg_node2` con `scan_topic_name:=scan_filtered` y la TF `base_link -> laser`; en el PC, `ROS_DOMAIN_ID` = número del robot. Navegación: `kobuki-mod navigation-mod.launch.py map:=... rviz:=false`.
 - Los giros finales usan la acción Spin de Nav2 (positivo = antihorario).
 - Los drivers del Kobuki (`kobuki_core`, `kobuki_ros`, `ecl_core`, `ecl_lite`) se clonan en `src/` pero están en `.gitignore`: no se suben al repo.
 - Los mapas guardados con `guardar_mapa` (`src/pillapilla/mapas/`) sí se suben, para que los dos robots carguen el mismo.

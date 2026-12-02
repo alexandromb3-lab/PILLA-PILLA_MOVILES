@@ -122,7 +122,39 @@ ros2 run pillapilla jugar_ladron real
 
 La velocidad real del robot la limita Nav2 (`max_vel_x` del controlador), no este nodo.
 
-## Hacer el mapa del escenario con el TurtleBot 2 real
+## Hacer el mapa en modo multi-máquina (guía del laboratorio, RECOMENDADO)
+
+El hardware se arranca en el robot por ssh; SLAM, RViz y el teclado van en el PC.
+Comandos para copiar: `COMANDOS_TURTLEBOT.txt`, en la raíz del repo.
+No hay que compilar ningún driver. PC en la wifi `labrobot5-1` o `labrobot5-2`.
+
+```bash
+# ROBOT: cada comando en una sesión ssh distinta (ssh turtlebot@IP_DEL_ROBOT)
+ros2 launch kobuki kobuki.launch.py
+ros2 launch urg_node2 urg_node2.launch.py scan_topic_name:=scan_filtered
+ros2 run tf2_ros static_transform_publisher 0 0 0 1 0 0 0 base_link laser
+
+# PC: en todas las terminales, N = número del robot
+export ROS_DOMAIN_ID=N
+source ~/pillapilla_ws/install/setup.bash
+
+ros2 topic list                          # deben verse los topics del robot
+ros2 topic hz /scan_filtered             # deben llegar datos
+ros2 run tf2_ros tf2_echo odom laser     # la cadena de TF debe estar completa
+ros2 topic list -t | grep -iE "vel|Twist"  # topic de velocidad de la base
+
+ros2 launch pillapilla mapeo_pc.launch.py
+ros2 run pillapilla teleop_teclado --ros-args -r cmd_vel:=TOPIC_DE_VELOCIDAD
+ros2 run pillapilla guardar_mapa escenario
+```
+
+- **No uséis `mapeo_tb2.launch.py` en este modo**: duplicaría drivers y TF.
+- PC y robot deben tener la hora sincronizada (comparad `date`), o fallarán las TF.
+- Para ver el láser en RViz: Add > By topic > `/scan_filtered` (si no sale, Reliability = Best Effort).
+- Navegación, en el robot: `ros2 launch kobuki-mod navigation-mod.launch.py map:=MAPA.yaml rviz:=false`
+  (antes hay que copiar allí el `.yaml` y el `.pgm` con `scp`).
+
+## Alternativa: todo desde nuestro launch (si el robot no tuviera los drivers)
 
 Se conduce el robot con el teclado por todo el escenario mientras `slam_toolbox`
 construye el mapa, y al final se guarda en `mapas/`.

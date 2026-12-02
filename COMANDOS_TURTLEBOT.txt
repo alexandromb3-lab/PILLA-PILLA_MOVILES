@@ -1,0 +1,82 @@
+CONECTAR EL TURTLEBOT 2 Y HACER EL MAPA (modo multi-máquina)
+============================================================
+Cambiad antes de copiar:
+  N                   número del robot (robot 1 -> 1)
+  IP_DEL_ROBOT        IP del robot en la wifi del laboratorio
+  TOPIC_DE_VELOCIDAD  el que salga en el paso 4
+
+Pendiente de probar con el robot real.
+
+
+0. PREPARAR EL PC (una vez, y al descargar cambios; sin conda activo)
+---------------------------------------------------------------------
+cd ~/pillapilla_ws
+source /opt/ros/jazzy/setup.bash
+colcon build --symlink-install
+
+
+1. RED (PC)
+-----------
+Conectarse a la wifi labrobot5-1 o labrobot5-2.
+Máquina virtual: red en modo "bridge". Docker: modo host.
+
+ifconfig                  # debe salir una IP 192.168.1.XX
+ping -c 3 IP_DEL_ROBOT
+
+
+2. EN TODAS LAS TERMINALES DEL PC
+---------------------------------
+export ROS_DOMAIN_ID=N
+source /opt/ros/jazzy/setup.bash
+source ~/pillapilla_ws/install/setup.bash
+
+
+3. ROBOT (una sesión ssh distinta para cada comando; dejarlas abiertas)
+-----------------------------------------------------------------------
+ssh turtlebot@IP_DEL_ROBOT        # contraseña: la de la guía del profesor
+
+# Sesión 1: base (con cámara: añadir astra:=true)
+ros2 launch kobuki kobuki.launch.py
+
+# Sesión 2: láser
+ros2 launch urg_node2 urg_node2.launch.py scan_topic_name:=scan_filtered
+
+# Sesión 3: posición del láser
+ros2 run tf2_ros static_transform_publisher 0 0 0 1 0 0 0 base_link laser
+
+
+4. COMPROBAR (PC; Ctrl+C para salir de cada uno)
+------------------------------------------------
+date                                        # misma hora que en el robot
+ros2 topic list
+ros2 topic hz /scan_filtered
+ros2 run tf2_ros tf2_echo odom laser
+ros2 topic list -t | grep -iE "vel|Twist"   # topic de velocidad (tipo Twist)
+
+
+5. HACER EL MAPA (PC, cada comando en una terminal)
+---------------------------------------------------
+# Terminal 1: SLAM y RViz
+ros2 launch pillapilla mapeo_pc.launch.py
+
+# Terminal 2: teclado
+ros2 run pillapilla teleop_teclado --ros-args -r cmd_vel:=TOPIC_DE_VELOCIDAD
+
+# Terminal 3: guardar al terminar, SIN cerrar SLAM
+ros2 run pillapilla guardar_mapa escenario
+
+Teclas:   q  w  e     w/x avanzar/retroceder    a/d girar izq./dcha.
+          a  s  d     q/e avanzar girando       z/c retroceder girando
+          z  x  c     s o espacio PARAR         +/- velocidad   Ctrl+C salir
+
+OJO: el robot sigue moviéndose al soltar la tecla. Para parar: s o espacio.
+
+
+6. NAVEGAR CON EL MAPA
+----------------------
+# PC: copiar el mapa al robot
+scp ~/pillapilla_ws/src/pillapilla/mapas/escenario.{yaml,pgm} turtlebot@IP_DEL_ROBOT:~/
+
+# PC: cerrar mapeo_pc.launch.py (Ctrl+C) antes de navegar
+# Robot, en otra sesión ssh:
+ros2 launch kobuki-mod navigation-mod.launch.py map:=$HOME/escenario.yaml rviz:=false
