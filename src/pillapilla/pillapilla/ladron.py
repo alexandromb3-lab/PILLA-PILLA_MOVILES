@@ -38,41 +38,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from pillapilla_interfaces.msg import MensajeJuego
 from pillapilla import rutas
 from pillapilla.comunicacion import Comunicacion
-
-
-# ---------------------------------------------------------------- utilidades
-
-def crear_pose(x, y, yaw=0.0, frame='map'):
-    """PoseStamped en el mapa. El stamp a cero significa 'la última transformada'."""
-    pose = PoseStamped()
-    pose.header.frame_id = frame
-    pose.pose.position.x = float(x)
-    pose.pose.position.y = float(y)
-    pose.pose.orientation.z = math.sin(yaw / 2.0)
-    pose.pose.orientation.w = math.cos(yaw / 2.0)
-    return pose
-
-
-def yaw_de(orientacion):
-    """Ángulo yaw a partir de un cuaternio."""
-    q = orientacion
-    return math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
-
-
-def poses_con_orientacion(puntos):
-    """Convierte puntos (x, y) en poses orientadas hacia el punto siguiente."""
-    poses = []
-    for i, p in enumerate(puntos):
-        if i + 1 < len(puntos):
-            sig = puntos[i + 1]
-            yaw = math.atan2(sig[1] - p[1], sig[0] - p[0])
-        elif i > 0:
-            ant = puntos[i - 1]
-            yaw = math.atan2(p[1] - ant[1], p[0] - ant[0])
-        else:
-            yaw = 0.0
-        poses.append(crear_pose(p[0], p[1], yaw))
-    return poses
+from pillapilla.util import crear_pose, poses_con_orientacion, yaw_de
 
 
 # ---------------------------------------------------------------- nodo ROS
@@ -147,7 +113,7 @@ class NodoLadron(Node):
         # Estado compartido entre hilos.
         self._lock = threading.Lock()
         self._pose = None                    # (x, y, yaw) según AMCL
-        self.fase = 'inicio'                 # inicio, escondiendo, escondido, huida, fin
+        self.fase = 'inicio'                 # inicio, escondiendo, escondido, visto, huida, fin
         self.pillado = threading.Event()
 
         qos_amcl = QoSProfile(
@@ -159,6 +125,7 @@ class NodoLadron(Node):
         self.create_subscription(PoseWithCovarianceStamped, 'amcl_pose', self._al_amcl, qos_amcl)
 
         self.com = Comunicacion(self, 'ladron', g('topic_juego'), g('periodo_reenvio'))
+        self.com.al_recibir(MensajeJuego.VISTO, self._al_visto)
         self.com.al_recibir(MensajeJuego.PILLADO, self._al_pillado)
 
     # --- callbacks (hilo del ejecutor)
@@ -168,11 +135,20 @@ class NodoLadron(Node):
         with self._lock:
             self._pose = (p.position.x, p.position.y, yaw_de(p.orientation))
 
+    def _al_visto(self, msg):
+        # Pasa a 'visto' en el instante en que llega el mensaje (no cuando la lógica
+        # principal lo procese): desde aquí el poli ya puede pillarnos, aunque aún
+        # estemos eligiendo ruta.
+        with self._lock:
+            escondido = self.fase == 'escondido'
+        if escondido:
+            self.cambiar_fase('visto')
+
     def _al_pillado(self, msg):
         # Desempate: se decide en el instante en que llega el mensaje.
         with self._lock:
             fase = self.fase
-        if fase != 'huida':
+        if fase not in ('visto', 'huida'):
             self.get_logger().warn(f'"Pillado" recibido en fase "{fase}": se ignora')
             return
         if self.en_casa():
@@ -295,6 +271,9 @@ class JuegoLadron:
         nombre, waypoints = self.elegir_ruta(pos_poli)
         objetivos = poses_con_orientacion(waypoints + [n.casa])
         n.cambiar_fase('huida')
+        if n.pillado.is_set():
+            self.perder()    # nos pillaron mientras elegíamos la ruta
+            return
         self.huir(objetivos)
 
     # --- pasos del juego
