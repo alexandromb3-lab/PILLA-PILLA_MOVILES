@@ -22,6 +22,11 @@ def angulo_desde_pixel(u, fx, cx):
     return -math.atan2(u - cx, fx)
 
 
+def alto_aparente(f, alto, distancia):
+    """Alto en píxeles con el que se ve un objeto de `alto` m a `distancia` m (focal `f` px)."""
+    return f * alto / distancia
+
+
 def normalizar_angulo(a):
     """Lleva un ángulo al rango (-pi, pi]."""
     return math.atan2(math.sin(a), math.cos(a))

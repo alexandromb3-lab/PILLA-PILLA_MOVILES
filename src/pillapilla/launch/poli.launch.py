@@ -8,7 +8,7 @@ Uso:
 En modo real se cargan poli.yaml y, encima, poli_real.yaml (topics de la Astra y
 del LIDAR /scan_filtered, velocidades y umbrales de visión del laboratorio).
 
-Namespace: en simulación el poli vive en /poli (hay dos robots en el mismo Gazebo).
+Namespace: en simulación el poli vive en /poli (hay dos robots en el mismo simulador).
 En el robot real NO hay namespace, porque el Nav2 de la guía del laboratorio
 (kobuki-mod navigation-mod.launch.py) no lo usa y el poli tiene que encontrar
 /navigate_to_pose y /amcl_pose. Con namespace:=... se fuerza uno concreto.
@@ -58,7 +58,7 @@ def generate_launch_description():
         DeclareLaunchArgument('namespace', default_value='auto',
                               description='auto = /poli en sim y sin namespace en real'),
         DeclareLaunchArgument('modo', default_value='sim', choices=['sim', 'real'],
-                              description='sim = Gazebo, real = TurtleBot 2'),
+                              description='sim = mvsim, real = TurtleBot 2'),
         DeclareLaunchArgument('params_file', default_value='',
                               description='YAML de parámetros (vacío = config/poli.yaml)'),
         DeclareLaunchArgument('use_sim_time', default_value='',

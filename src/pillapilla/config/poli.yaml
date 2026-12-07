@@ -1,6 +1,7 @@
-# Parámetros del poli (SIMULACIÓN con TurtleBot 4 en Gazebo).
-# IMPORTANTE: las coordenadas (pose inicial, casa, puntos de búsqueda) son de
-# EJEMPLO. Hay que ajustarlas al mapa real (coordenadas del frame "map", en metros).
+# Parámetros del poli (SIMULACIÓN en mvsim, sim_poli.launch.py).
+# Las coordenadas están puestas para el mapa real mapas/escenario (frame "map", en
+# metros): son PROVISIONALES, elegidas en las zonas más amplias del pasillo. Hay que
+# ajustarlas cuando se decidan la casa y el mapa de calor definitivos.
 # La casa debe ser la MISMA que la de ladron.yaml.
 # Para el robot real se superponen los cambios de poli_real.yaml (modo:=real).
 /**:
@@ -11,19 +12,23 @@
 
     # --- Localización
     fijar_pose_inicial: true
-    pose_inicial: [0.0, 0.0, 0.0]       # x, y, yaw (rad). Donde arranca el poli
+    pose_inicial: [12.22, -8.31, 0.0]   # x, y, yaw (rad). Donde arranca el poli (sim_poli.launch.py lo lee de aquí)
 
     # --- Mapa
-    casa: [-2.0, 0.0]                   # x, y del centro de la zona de casa
+    casa: [5.02, -12.51]                # x, y del centro de la zona de casa (extremo suroeste del pasillo)
     radio_casa: 0.5                     # m. Dentro de este radio ya no te pueden pillar
 
-    # --- Mapa de calor (hecho a mano): puntos donde buscar, con su probabilidad.
+    # --- Mapa de calor (hecho a mano): zonas calientes donde se puede esconder el ladrón.
     # Lista aplanada [x1, y1, peso1, x2, y2, peso2, ...]. Peso alto = más probable.
-    puntos_busqueda: [ 2.0, 2.0, 0.8,
-                       3.0, -1.5, 0.6,
-                      -1.0, 2.5, 0.5,
-                       0.0, 0.0, 0.2 ]
-    peso_distancia: 0.1                 # cuánto penaliza la distancia al elegir el siguiente punto
+    # Son los mismos escondites, en el mismo orden, que escondite_N de ladron.yaml.
+    puntos_busqueda: [ 20.22,  -6.01, 0.9,    # 1: nicho de la derecha
+                        6.62,  -6.81, 0.8,    # 2: recodo a la entrada del pasillo izquierdo
+                       20.22,   0.79, 0.7,    # 3: entrante del fondo, arriba a la derecha
+                        1.02,  -0.81, 0.6,    # 4: fondo del pasillo izquierdo
+                        2.22, -12.81, 0.3 ]   # 5: rincón junto a casa
+    # Cuánto resta cada metro al peso al elegir la siguiente zona. Con 0.02, 10 m restan
+    # 0.2: manda la probabilidad, pero sin cruzar el mapa por una diferencia pequeña.
+    peso_distancia: 0.02
 
     # --- Estimación para cortar el paso (palancas de equilibrado)
     velocidad_ladron: 0.3               # m/s. Debe coincidir con la del ladrón
@@ -44,9 +49,10 @@
     vueltas_final: 2.0                  # vueltas al ganar/perder
 
     # --- Cámara y distancia (nombres relativos al namespace: /poli/...)
-    topic_imagen: oakd/rgb/preview/image_raw
-    topic_camera_info: oakd/rgb/preview/camera_info
-    topic_profundidad: oakd/rgb/preview/depth
+    topic_imagen: camara/image_raw
+    topic_camera_info: camara/camera_info
+    imagen_fiable: true                 # QoS reliable: con best effort se pierden casi todas en mvsim
+    topic_profundidad: camara/depth      # la cámara de mvsim es solo RGB: no se publica
     topic_scan: scan
     topic_debug: pillapilla/deteccion   # imagen con la detección dibujada (para rqt_image_view)
     publicar_debug: true
@@ -59,5 +65,7 @@
     # --- Detección del verde (HSV de OpenCV: H 0-179, S y V 0-255)
     hsv_bajo: [35, 80, 50]
     hsv_alto: [85, 255, 255]
+    alcance_vision: 3.0                 # m. Más lejos no lo ve (palanca de equilibrado; 0 = sin límite)
+    alto_marcador: 0.5                  # m. Alto real del marcador verde: de él sale la distancia
     area_minima: 300.0                  # px². Evita falsos positivos con manchas pequeñas
     fotogramas_seguidos: 4              # fotogramas seguidos viéndolo antes de darlo por visto

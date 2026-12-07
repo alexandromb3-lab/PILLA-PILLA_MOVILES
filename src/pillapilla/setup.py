@@ -14,6 +14,8 @@ setup(
         ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
         ('share/' + package_name + '/config',
          glob('config/*.yaml') + glob('config/*.png') + glob('config/*.jpg')),
+        # Mundo y robot de mvsim (sim_poli.launch.py)
+        ('share/' + package_name + '/mundos', glob('mundos/*.xml')),
         # Mapas hechos con SLAM (ros2 run pillapilla guardar_mapa)
         ('share/' + package_name + '/mapas', glob('mapas/*.yaml') + glob('mapas/*.pgm')),
         # Scripts: ros2 run pillapilla jugar_ladron / guardar_mapa
@@ -30,6 +32,7 @@ setup(
         'console_scripts': [
             'ladron = pillapilla.ladron:main',
             'poli = pillapilla.poli:main',
+            'marcadores = pillapilla.marcadores:main',
             'calibrar_verde = pillapilla.calibrar_verde:main',
             'teleop_teclado = pillapilla.teleop_teclado:main',
         ],

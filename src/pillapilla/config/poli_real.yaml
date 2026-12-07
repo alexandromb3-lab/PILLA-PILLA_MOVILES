@@ -6,6 +6,7 @@
     topic_scan: /scan_filtered          # LIDAR: urg_node2 con scan_topic_name:=scan_filtered (guía del laboratorio)
     topic_imagen: /camera/rgb/image_raw             # ? Orbbec Astra (RGB). Con astra_camera: /camera/color/image_raw
     topic_camera_info: /camera/rgb/camera_info      # ?
+    imagen_fiable: false                # ? poner true si la cámara publica RELIABLE (ros2 topic info -v)
     topic_profundidad: /camera/depth/image_raw      # ? La que ya usabais en clase
     escala_profundidad: 0.001           # La Astra publica uint16 en milímetros
     fuente_distancia: lidar             # probar también "profundidad" (necesita depth_registration)
@@ -19,3 +20,4 @@
     hsv_bajo: [35, 80, 50]
     hsv_alto: [85, 255, 255]
     area_minima: 200.0
+    alto_marcador: 0.5                  # ? MEDIR el marcador del ladrón: si está mal, el alcance también

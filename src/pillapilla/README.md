@@ -1,6 +1,6 @@
-# pillapilla: ladrón (Robot 1)
+# pillapilla: ladrón (Robot 1) y poli (Robot 2)
 
-Código del robot que se esconde. ROS 2 Jazzy + Nav2. Robots reales: TurtleBot 2 (base Kobuki).
+Código de los dos robots. ROS 2 Jazzy + Nav2. Robots reales: TurtleBot 2 (base Kobuki).
 
 ## Estructura
 
@@ -10,13 +10,20 @@ pillapilla_ws/src/
 └── pillapilla/
     ├── pillapilla/
     │   ├── ladron.py            Nodo y máquina de estados del ladrón
-    │   ├── comunicacion.py      Protocolo con confirmación y sin duplicados (lo usará también el poli)
-    │   └── rutas.py             Elección de la ruta de escape (Python puro, con tests)
-    ├── config/ladron.yaml       Escondites, casa, rutas y palancas de equilibrado
-    ├── config/escondites.png    Imagen del mapa con los escondites numerados (la ponéis vosotros)
-    ├── scripts/jugar_ladron     Arranca el ladrón preguntando el escondite por terminal
-    ├── launch/ladron.launch.py  Arranca el ladrón con el escondite como argumento (sin teclado)
-    └── test/test_rutas.py
+    │   ├── rutas.py             Elección de la ruta de escape
+    │   ├── poli.py              Nodo y máquina de estados del poli
+    │   ├── vision.py            Detección de la mancha verde
+    │   ├── distancia.py         Ángulo y distancia al ladrón (cámara + LIDAR)
+    │   ├── intercepcion.py      Orden de búsqueda y punto de corte
+    │   ├── comunicacion.py      Protocolo con confirmación y sin duplicados (los dos robots)
+    │   ├── util.py              Poses y espera de Nav2 (los dos robots)
+    │   └── simulacion.py, paredes.py, marcadores.py    Solo para la simulación
+    ├── config/                  ladron.yaml, poli.yaml, poli_real.yaml y nav2_sim.yaml
+    ├── mapas/                   Mapa real del escenario (SLAM)
+    ├── mundos/                  Mundo y TurtleBot 2 de mvsim
+    ├── launch/                  sim_poli y sim_ladron (simulación), poli, ladron y mapeo
+    ├── scripts/                 jugar_ladron, guardar_mapa y limpiarMapa.py
+    └── test/
 ```
 
 ## Compilar
@@ -33,27 +40,39 @@ source install/setup.bash
 colcon test --packages-select pillapilla && colcon test-result --verbose
 ```
 
-## Probar en simulación (un solo robot, en el namespace `ladron`)
+## Probar en simulación (mvsim)
 
-Cada comando en una terminal distinta, con los dos `source` hechos:
+Se simulan los dos TurtleBot 2 en el mapa real, cada uno con su AMCL y su Nav2. Hace falta
+mvsim: `sudo apt install ros-jazzy-mvsim ros-jazzy-nav2-bringup`.
+
+Dos terminales, una por robot como en los reales, las dos con los `source` hechos:
 
 ```bash
-# 1. Gazebo con el TurtleBot 4
-ros2 launch turtlebot4_gz_bringup turtlebot4_gz.launch.py namespace:=ladron world:=warehouse
+# Terminal 1: simulador, RViz y el poli
+ros2 launch pillapilla sim_poli.launch.py            # gui:=true abre también la ventana 3D
 
-# 2. Localización con el mapa conocido (AMCL + map_server)
-ros2 launch turtlebot4_navigation localization.launch.py namespace:=ladron use_sim_time:=true \
-    map:=/opt/ros/jazzy/share/turtlebot4_navigation/maps/warehouse.yaml
-
-# 3. Nav2
-ros2 launch turtlebot4_navigation nav2.launch.py namespace:=ladron use_sim_time:=true
-
-# 4. RViz (opcional, para ver el robot y elegir puntos)
-ros2 launch turtlebot4_viz view_navigation.launch.py namespace:=ladron
-
-# 5. El ladrón: abre la imagen de escondites y pregunta el número
-ros2 run pillapilla jugar_ladron
+# Terminal 2, unos 15 s después: el ladrón
+ros2 launch pillapilla sim_ladron.launch.py escondite:=3     # sin escondite:= va a uno al azar
 ```
+
+El poli gira hasta que el ladrón se esconde, lo busca por las zonas calientes y, cuando lo
+ve, los dos corren a casa. Para otra partida, Ctrl+C en las dos y volver a lanzar. Solo puede
+haber una simulación abierta a la vez.
+
+Qué tocar para equilibrar el juego (no hace falta recompilar si se usó `--symlink-install`):
+
+| Parámetro | Fichero | Para qué sirve |
+|---|---|---|
+| `puntos_busqueda` | `poli.yaml` | Zonas calientes y su probabilidad. Deben ser los `escondite_N` de `ladron.yaml` |
+| `alcance_vision` | `poli.yaml` | Distancia máxima (m) a la que el poli ve al ladrón |
+| `espera_vigilancia` | `poli.yaml` | Segundos que espera mirando quieto antes de ponerse a girar |
+| `velocidad_poli`, `velocidad_ladron` | los dos | Velocidades. En simulación fijan también la de Nav2 |
+| `rutas`, `ruta_<nombre>` | `ladron.yaml` | Rutas de escape |
+
+`test_config.py` comprueba que los dos YAML tienen la misma casa, escondites y velocidades.
+
+Para quitar motas sueltas de un mapa recién hecho:
+`python3 scripts/limpiarMapa.py entrada.pgm salida.pgm [área mínima en píxeles]`.
 
 ## Escondites numerados
 
@@ -62,10 +81,10 @@ numerados y se pregunta por terminal:
 
 ```
 Escondites disponibles:
-  1: (2.00, 2.00)
-  2: (3.00, -1.50)
-  3: (-1.00, 2.50)
-¿En qué escondite me escondo? (1-3): 2
+  1: (20.22, -6.01)
+  2: (6.62, -6.81)
+  ...
+¿En qué escondite me escondo? (1-5): 2
 ```
 
 Para preparar los escondites:
@@ -85,9 +104,9 @@ eso para jugar se usa `ros2 run`:
 ros2 launch pillapilla ladron.launch.py escondite:=3
 ```
 
-Todas las coordenadas de `config/ladron.yaml` son **de ejemplo**: ajustadlas al mapa.
+Las coordenadas de `config/ladron.yaml` son del mapa real, pero **provisionales**.
 
-### Simular al poli a mano (mientras no esté su código)
+### Simular al poli a mano (para probar el ladrón solo)
 
 ```bash
 # "Visto" con la posición del poli (el ladrón confirma con "Recibido")

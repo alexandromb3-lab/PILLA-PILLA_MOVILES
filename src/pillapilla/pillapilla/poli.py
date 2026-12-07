@@ -39,7 +39,7 @@ from sensor_msgs.msg import CameraInfo, Image, LaserScan
 
 from pillapilla import distancia, intercepcion, rutas
 from pillapilla.comunicacion import Comunicacion
-from pillapilla.util import crear_pose, yaw_de
+from pillapilla.util import crear_pose, esperar_nav2, yaw_de
 from pillapilla.vision import DetectorVerde, dibujar
 from pillapilla_interfaces.msg import MensajeJuego
 
@@ -83,6 +83,7 @@ class NodoPoli(Node):
         p('topic_imagen', 'oakd/rgb/preview/image_raw')
         p('topic_camera_info', 'oakd/rgb/preview/camera_info')
         p('topic_profundidad', 'oakd/rgb/preview/depth')
+        p('imagen_fiable', False)                    # True = QoS reliable para la imagen
         p('topic_scan', 'scan')
         p('topic_debug', 'pillapilla/deteccion')
         p('fuente_distancia', 'lidar')               # lidar | profundidad
@@ -93,6 +94,8 @@ class NodoPoli(Node):
         p('hsv_bajo', [35, 80, 50])
         p('hsv_alto', [85, 255, 255])
         p('area_minima', 300.0)                      # px²
+        p('alcance_vision', 3.0)                     # m. Más lejos no lo ve (0 = sin límite)
+        p('alto_marcador', 0.5)                      # m. Alto real del marcador verde
         p('fotogramas_seguidos', 4)
         p('publicar_debug', True)
 
@@ -122,6 +125,8 @@ class NodoPoli(Node):
         self.ventana_lidar = g('ventana_lidar')
         self.escala_profundidad = g('escala_profundidad')
         self.publicar_debug = g('publicar_debug')
+        self.alcance_vision = g('alcance_vision')
+        self.alto_marcador = g('alto_marcador')
 
         if self.fuente_distancia not in ('lidar', 'profundidad'):
             raise ValueError('fuente_distancia debe ser "lidar" o "profundidad"')
@@ -155,7 +160,11 @@ class NodoPoli(Node):
             depth=1,
         )
         self.create_subscription(PoseWithCovarianceStamped, 'amcl_pose', self._al_amcl, qos_amcl)
-        self.create_subscription(Image, g('topic_imagen'), self._al_imagen, qos_profile_sensor_data)
+        # En simulación, con best effort se pierden casi todas las imágenes. Reliable solo
+        # funciona si quien publica también lo es (ros2 topic info -v <topic>).
+        qos_imagen = (QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE)
+                      if g('imagen_fiable') else qos_profile_sensor_data)
+        self.create_subscription(Image, g('topic_imagen'), self._al_imagen, qos_imagen)
         self.create_subscription(CameraInfo, g('topic_camera_info'), self._al_info,
                                  qos_profile_sensor_data)
         self.create_subscription(LaserScan, g('topic_scan'), self._al_scan, qos_profile_sensor_data)
@@ -200,9 +209,16 @@ class NodoPoli(Node):
         except Exception as e:  # noqa: BLE001
             self.get_logger().warn(f'Imagen ilegible: {e}', throttle_duration_sec=5.0)
             return
-        deteccion = self.detector.procesar(bgr)
         with self._lock:
             self._ancho_imagen = bgr.shape[1]
+        # El alcance se mide por el alto con que se ve el marcador, no con el LIDAR: mientras
+        # el robot gira, la imagen y el barrido no son del mismo instante.
+        alto_minimo = 0.0
+        if self.alcance_vision > 0.0:
+            alto_minimo = distancia.alto_aparente(self._parametros_camara()[0],
+                                                  self.alto_marcador, self.alcance_vision)
+        deteccion = self.detector.procesar(bgr, alto_minimo)
+        with self._lock:
             self._deteccion = deteccion
             if deteccion is not None:
                 self._t_deteccion = time.monotonic()
@@ -293,11 +309,12 @@ class JuegoPoli:
         n.cambiar_fase('inicio')
 
         # 1. Mapa y localización (los carga Nav2).
+        pose_inicial = None
         if n.fijar_pose_inicial:
             x, y, yaw = n.pose_inicial
             self.log.info(f'Fijando pose inicial en ({x:.2f}, {y:.2f}, {yaw:.2f})')
-            self.nav.setInitialPose(crear_pose(x, y, yaw))
-        self.nav.waitUntilNav2Active()
+            pose_inicial = crear_pose(x, y, yaw)
+        esperar_nav2(self.nav, n, pose_inicial)
 
         # 2. Girar hasta que el ladrón esté escondido.
         self.esperar_escondido()
@@ -353,13 +370,14 @@ class JuegoPoli:
             ronda += 1
             pose = n.pose_actual() or (n.pose_inicial[0], n.pose_inicial[1], 0.0)
             orden = intercepcion.ordenar_busqueda(n.puntos_busqueda, pose, n.peso_distancia)
-            self.log.info(f'Ronda de búsqueda {ronda}: {len(orden)} puntos')
+            self.log.info(f'Ronda de búsqueda {ronda}: {len(orden)} zonas calientes')
             for (x, y) in orden:
                 if lo_veo():
                     return True, self.fijar_visto()
-                self.log.info(f'Voy al punto de búsqueda ({x:.2f}, {y:.2f})')
-                destino = crear_pose(x, y, 0.0)
-                estado = self.navegar(destino, 'punto de búsqueda', cortar_si=lo_veo)
+                self.log.info(f'Voy a la zona caliente ({x:.2f}, {y:.2f})')
+                pose = n.pose_actual() or pose
+                destino = crear_pose(x, y, intercepcion.orientacion_hacia(pose[:2], (x, y)))
+                estado = self.navegar(destino, 'zona caliente', cortar_si=lo_veo)
                 if estado == 'cortado':
                     return True, self.fijar_visto()
                 # Miro a mi alrededor desde este punto.
@@ -465,9 +483,11 @@ class JuegoPoli:
     def camino_ladron(self, pos_ladron):
         """Camino previsto del ladrón hasta casa (planificador de Nav2) o recta."""
         n = self.nodo
-        ruta = self.nav.getPath(crear_pose(*pos_ladron), crear_pose(*n.casa), use_start=True)
+        # Se pide al revés (de casa al ladrón) y se le da la vuelta: el LIDAR ve al ladrón como
+        # un obstáculo y Nav2 no planifica DESDE un obstáculo, pero sí hasta cerca de uno.
+        ruta = self.nav.getPath(crear_pose(*n.casa), crear_pose(*pos_ladron), use_start=True)
         if ruta is not None and ruta.poses:
-            return [(ps.pose.position.x, ps.pose.position.y) for ps in ruta.poses]
+            return [(ps.pose.position.x, ps.pose.position.y) for ps in reversed(ruta.poses)]
         self.log.warn('El planificador no da camino del ladrón; uso línea recta')
         return [tuple(pos_ladron), tuple(n.casa)]
 

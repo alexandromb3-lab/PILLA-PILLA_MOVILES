@@ -72,3 +72,11 @@ def test_elige_la_mancha_mas_grande():
 def test_mascara_tiene_el_tamano_de_la_imagen():
     m = mascara_verde(imagen(), (35, 80, 50), (85, 255, 255))
     assert m.shape == (120, 160)
+
+
+def test_demasiado_lejos_no_se_ve_ni_cuenta_fotogramas():
+    det = DetectorVerde(area_minima=100, fotogramas_seguidos=2)
+    img = con_cuadrado(imagen(), 40, 30, 20, VERDE)
+    assert det.procesar(img, alto_minimo=30) is None
+    assert not det.procesar(img, alto_minimo=15).confirmada
+    assert det.procesar(img, alto_minimo=15).confirmada

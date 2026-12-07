@@ -1,6 +1,7 @@
 # Parámetros del ladrón.
-# IMPORTANTE: las coordenadas (pose inicial, escondites, casa y rutas) son de
-# EJEMPLO. Hay que ajustarlas al mapa real (coordenadas del frame "map", en metros).
+# Las coordenadas (frame "map", en metros) son del mapa real mapas/escenario, pero
+# PROVISIONALES: hay que acordarlas entre los dos equipos. La casa y los escondites tienen
+# que coincidir con casa y puntos_busqueda de poli.yaml (lo comprueba test_config.py).
 # Para sacar coordenadas: en RViz usa "Publish Point" y mira el topic
 #   ros2 topic echo /ladron/clicked_point
 /**:
@@ -11,7 +12,7 @@
 
     # --- Localización
     fijar_pose_inicial: true            # enviar la pose inicial a AMCL al arrancar
-    pose_inicial: [0.0, 0.0, 0.0]       # x, y, yaw (rad). Donde arranca el robot
+    pose_inicial: [6.4, -11.6, 0.6]     # x, y, yaw (rad). Donde arranca el robot (junto a casa)
 
     # --- Escondites
     # Al arrancar se abre la imagen del mapa con los escondites numerados (hecha a
@@ -19,21 +20,25 @@
     # coincidir con los de aquí.
     imagen_escondites: ""               # "" = config/escondites.png de este paquete
     escondite_numero: 0                 # 0 = preguntar por terminal; N = usar el N directamente
-    numero_escondites: 3
-    escondite_1: [2.0, 2.0, 0.0]        # x, y, yaw (rad)
-    escondite_2: [3.0, -1.5, 1.57]
-    escondite_3: [-1.0, 2.5, 3.14]
+    numero_escondites: 5                # yaw mirando a la salida, para arrancar antes
+    escondite_1: [20.22, -6.01, 2.25]   # x, y, yaw (rad). Nicho de la derecha
+    escondite_2: [6.62, -6.81, -1.19]   # recodo a la entrada del pasillo izquierdo
+    escondite_3: [20.22, 0.79, -1.5]    # entrante del fondo, arriba a la derecha
+    escondite_4: [1.02, -0.81, -0.96]   # fondo del pasillo izquierdo
+    escondite_5: [2.22, -12.81, 0.1]    # rincón junto a casa
 
     # --- Casa
-    casa: [-2.0, 0.0]                   # x, y del centro de la zona de casa
+    casa: [5.02, -12.51]                # x, y del centro de la zona de casa
     radio_casa: 0.5                     # m. Dentro de este radio ya no te pueden pillar
 
     # --- Rutas de escape
     # "rutas" lista los nombres; cada una se define con "ruta_<nombre>" como
     # waypoints aplanados [x1, y1, x2, y2, ...]. La casa se añade sola al final.
-    rutas: [norte, sur]
-    ruta_norte: [2.0, 3.0, -1.0, 3.0]
-    ruta_sur: [2.0, -1.0, -1.0, -1.0]
+    rutas: [directa, norte, sur, rodeo]
+    ruta_directa: [5.02, -12.51]
+    ruta_norte: [8.0, -9.9, 5.6, -11.4]
+    ruta_sur: [7.6, -11.6, 6.2, -12.9]
+    ruta_rodeo: [6.2, -12.9, 4.7, -13.7, 3.9, -12.9]    # rodea la casa y entra por detrás
 
     # --- Estimación para elegir ruta (palancas de equilibrado)
     velocidad_ladron: 0.3               # m/s. Debe coincidir con la velocidad máx. de Nav2

@@ -5,6 +5,7 @@ con imágenes sueltas.
 
 Para evitar falsos positivos con otros objetos verdes:
 - la mancha debe tener un área mínima en píxeles (`area_minima`);
+- y un alto mínimo (`alto_minimo`), que es lo que limita hasta dónde ve el poli;
 - debe verse en `fotogramas_seguidos` fotogramas consecutivos antes de dar la
   detección por buena (`Deteccion.confirmada`).
 """
@@ -43,7 +44,7 @@ def mascara_verde(bgr, hsv_bajo, hsv_alto, kernel=5):
     return mascara
 
 
-def mayor_mancha(mascara, area_minima):
+def mayor_mancha(mascara, area_minima, alto_minimo=0.0):
     """Mancha más grande de la máscara (Deteccion sin confirmar) o None."""
     contornos, _ = cv2.findContours(mascara, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contornos:
@@ -57,7 +58,10 @@ def mayor_mancha(mascara, area_minima):
         return None
     u = momentos['m10'] / momentos['m00']
     v = momentos['m01'] / momentos['m00']
-    return Deteccion(u=u, v=v, area=area, bbox=tuple(int(c) for c in cv2.boundingRect(mejor)))
+    bbox = tuple(int(c) for c in cv2.boundingRect(mejor))
+    if bbox[3] < alto_minimo:
+        return None
+    return Deteccion(u=u, v=v, area=area, bbox=bbox)
 
 
 class DetectorVerde:
@@ -75,10 +79,13 @@ class DetectorVerde:
     def reiniciar(self):
         self._seguidos = 0
 
-    def procesar(self, bgr) -> Optional[Deteccion]:
-        """Analiza un fotograma BGR. Devuelve la detección (confirmada o no) o None."""
+    def procesar(self, bgr, alto_minimo=0.0) -> Optional[Deteccion]:
+        """Analiza un fotograma BGR. Devuelve la detección (confirmada o no) o None.
+
+        alto_minimo: píxeles de alto por debajo de los cuales está demasiado lejos.
+        """
         mascara = mascara_verde(bgr, self.hsv_bajo, self.hsv_alto, self.kernel)
-        deteccion = mayor_mancha(mascara, self.area_minima)
+        deteccion = mayor_mancha(mascara, self.area_minima, alto_minimo)
         if deteccion is None:
             self._seguidos = 0
             return None

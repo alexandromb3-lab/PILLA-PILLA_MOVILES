@@ -10,10 +10,16 @@
   <exec_depend>rclpy</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>lifecycle_msgs</exec_depend>
   <!-- Visión del poli (poli.py, vision.py) -->
   <exec_depend>cv_bridge</exec_depend>
   <exec_depend>python3-opencv</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <!-- Simulación (sim_poli.launch.py y sim_ladron.launch.py) -->
+  <exec_depend>mvsim</exec_depend>
+  <exec_depend>visualization_msgs</exec_depend>
+  <exec_depend>nav2_bringup</exec_depend>
   <exec_depend>nav2_simple_commander</exec_depend>
   <exec_depend>pillapilla_interfaces</exec_depend>
   <exec_depend>launch</exec_depend>

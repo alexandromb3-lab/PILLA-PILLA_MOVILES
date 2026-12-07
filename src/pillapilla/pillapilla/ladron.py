@@ -38,7 +38,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from pillapilla_interfaces.msg import MensajeJuego
 from pillapilla import rutas
 from pillapilla.comunicacion import Comunicacion
-from pillapilla.util import crear_pose, poses_con_orientacion, yaw_de
+from pillapilla.util import crear_pose, esperar_nav2, poses_con_orientacion, yaw_de
 
 
 # ---------------------------------------------------------------- nodo ROS
@@ -231,11 +231,12 @@ class JuegoLadron:
         self.log.info(f'Escondite {numero}: ({ex:.2f}, {ey:.2f})')
 
         # 1. Mapa y localización (los carga Nav2). Esperar a que esté activo.
+        pose_inicial = None
         if n.fijar_pose_inicial:
             x, y, yaw = n.pose_inicial
             self.log.info(f'Fijando pose inicial en ({x:.2f}, {y:.2f}, {yaw:.2f})')
-            self.nav.setInitialPose(crear_pose(x, y, yaw))
-        self.nav.waitUntilNav2Active()
+            pose_inicial = crear_pose(x, y, yaw)
+        esperar_nav2(self.nav, n, pose_inicial)
 
         # 3. Ir al escondite.
         n.cambiar_fase('escondiendo')

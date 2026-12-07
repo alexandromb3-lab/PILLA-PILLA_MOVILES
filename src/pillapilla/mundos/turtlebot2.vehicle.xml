@@ -1,0 +1,62 @@
+<!-- TurtleBot 2 (base Kobuki) para mvsim: diámetro 0.354 m, ruedas separadas 0.23 m.
+     Topics dentro del namespace del robot: cmd_vel, odom, scan, camara/...
+     Se incluye una vez por tipo de robot: clase, color, alto (m) y si lleva cámara. -->
+<vehicle:class name="${clase}">
+	<dynamics class="differential">
+		<l_wheel pos="0.0  0.115" mass="0.2" width="0.02" diameter="0.07" />
+		<r_wheel pos="0.0 -0.115" mass="0.2" width="0.02" diameter="0.07" />
+		<chassis mass="6.0" zmin="0.02" zmax="${alto}" color="${color}">
+			<shape>
+				<pt> 0.177  0.000</pt>
+				<pt> 0.153  0.089</pt>
+				<pt> 0.089  0.153</pt>
+				<pt> 0.000  0.177</pt>
+				<pt>-0.089  0.153</pt>
+				<pt>-0.153  0.089</pt>
+				<pt>-0.177  0.000</pt>
+				<pt>-0.153 -0.089</pt>
+				<pt>-0.089 -0.153</pt>
+				<pt> 0.000 -0.177</pt>
+				<pt> 0.089 -0.153</pt>
+				<pt> 0.153 -0.089</pt>
+			</shape>
+		</chassis>
+		<controller class="twist_ideal">
+			<V>0</V><W>0</W>
+		</controller>
+	</dynamics>
+
+	<friction class="default">
+		<mu>0.8</mu>
+		<C_damping>0.01</C_damping>
+	</friction>
+
+	<!-- LIDAR 2D (tipo Hokuyo) que mira a las paredes del mapa -->
+	<sensor class="laser" name="scan">
+		<pose_3d>0.10 0.0 0.30 0 0 0</pose_3d>
+		<fov_degrees>240</fov_degrees>
+		<nrays>481</nrays>
+		<sensor_period>0.1</sensor_period>
+		<range_std_noise>0.01</range_std_noise>
+		<angle_std_noise_deg>0.01</angle_std_noise_deg>
+		<raytrace_3d>false</raytrace_3d>
+		<max_range>10.0</max_range>
+		<viz_visibleLines>false</viz_visibleLines>
+	</sensor>
+
+	<if condition="${camara}">
+		<!-- Cámara RGB con el campo de visión de la Orbbec Astra (60° en horizontal) -->
+		<sensor class="camera" name="camara">
+			<pose_3d>0.18 0.0 0.35 -90 0 -90</pose_3d>
+			<sensor_period>0.1</sensor_period>
+			<ncols>640</ncols>
+			<nrows>480</nrows>
+			<cx>320</cx>
+			<cy>240</cy>
+			<fx>554</fx>
+			<fy>554</fy>
+			<clip_min>0.02</clip_min>
+			<clip_max>50</clip_max>
+		</sensor>
+	</if>
+</vehicle:class>

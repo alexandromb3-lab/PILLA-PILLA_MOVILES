@@ -105,3 +105,8 @@ def test_posicion_ladron_con_giro_y_angulo():
     # Poli mirando al norte (+y), ladrón 90° a su izquierda -> hacia -x.
     x, y = distancia.posicion_ladron((0.0, 0.0, math.pi / 2), math.pi / 2, 2.0)
     assert abs(x + 2.0) < 1e-9 and abs(y) < 1e-9
+
+
+def test_alto_aparente_baja_con_la_distancia():
+    assert distancia.alto_aparente(554.0, 0.5, 1.0) == 277.0
+    assert distancia.alto_aparente(554.0, 0.5, 2.0) == 138.5

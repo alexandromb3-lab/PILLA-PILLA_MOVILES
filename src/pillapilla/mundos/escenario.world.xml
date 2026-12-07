@@ -1,0 +1,45 @@
+<mvsim_world version="1.0">
+	<!-- Mundo de mvsim con el mapa real del escenario (el mismo que cargan AMCL y Nav2).
+	     Se lanza con: ros2 launch pillapilla sim_poli.launch.py
+	     Las poses de salida las pone el launch (las lee de poli.yaml y ladron.yaml). -->
+	<simul_timestep>0</simul_timestep>
+
+	<gui>
+		<ortho>false</ortho>
+		<cam_distance>15</cam_distance>
+		<fov_deg>60</fov_deg>
+		<refresh_fps>20</refresh_fps>
+		<follow_vehicle>poli</follow_vehicle>
+	</gui>
+
+	<!-- Sin sombras: la cámara no las necesita y la simulación va más ligera -->
+	<lights>
+		<enable_shadows>false</enable_shadows>
+	</lights>
+
+	<element class="horizontal_plane">
+		<x_min>-2</x_min>
+		<y_min>-17</y_min>
+		<x_max>25</x_max>
+		<y_max>5</y_max>
+		<z>0.0</z>
+		<color>#d0d0d0</color>
+	</element>
+
+	<!-- Paredes sacadas del mapa de SLAM: las genera el launch (pillapilla/paredes.py). Valen
+	     para la cámara, el LIDAR y los choques. No se carga además el mapa 2D de mvsim
+	     (occupancy_grid): se comía el 80 % de la CPU y Nav2 recibía las TF tarde. -->
+	<include file="$env{PAREDES_XML}" />
+
+	<!-- El ladrón es verde de arriba abajo: es lo que busca la cámara del poli. Su alto es
+	     el alto_marcador de poli.yaml -->
+	<include file="turtlebot2.vehicle.xml" clase="tb2_poli" color="#c02020" alto="0.42" camara="true" />
+	<include file="turtlebot2.vehicle.xml" clase="tb2_ladron" color="#00c000" alto="0.50" camara="false" />
+
+	<vehicle name="poli" class="tb2_poli">
+		<init_pose>$env{POLI_POSE}</init_pose>
+	</vehicle>
+	<vehicle name="ladron" class="tb2_ladron">
+		<init_pose>$env{LADRON_POSE}</init_pose>
+	</vehicle>
+</mvsim_world>
